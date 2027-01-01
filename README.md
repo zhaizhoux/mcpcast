@@ -1,8 +1,24 @@
+<div align="center">
+
 # mcpcast
 
-**Write your MCP server config once — deterministically compile and sync it to Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex TOML while blocking hardcoded secrets and IDE drift.**
+**Write your MCP server config once — deterministically compile &amp; sync it to Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex TOML while blocking hardcoded secrets and IDE drift.**
 
-Zero dependencies. Single Go binary. Ends manual copy-pasting across 5 incompatible IDE MCP schemas.
+[![CI](https://github.com/zhaizhoux/mcpcast/actions/workflows/ci.yml/badge.svg)](https://github.com/zhaizhoux/mcpcast/actions/workflows/ci.yml)
+[![Live Playground](https://img.shields.io/badge/Live_Playground-Try_in_Browser-38bdf8?style=flat&logo=googlechrome&logoColor=white)](https://zhaizhoux.github.io/mcpcast/)
+[![Go 1.22+](https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#architecture)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**[Try the Live Browser Playground (100% Client-Side) &rarr;](https://zhaizhoux.github.io/mcpcast/)** &nbsp;|&nbsp; [Quick Start](#quick-start) &nbsp;|&nbsp; [中文文档](README_CN.md)
+
+</div>
+
+<p align="center">
+  <img src="./assets/demo.svg" alt="mcpcast demo showing 7-rule security audit and 5-IDE deterministic MCP compilation" width="100%"/>
+</p>
+
+Zero external dependencies. Single Go binary. Ends manual copy-pasting across 5 incompatible IDE MCP schemas.
 
 ## Why mcpcast?
 
@@ -15,6 +31,10 @@ Every AI coding IDE invented a slightly different MCP config path and schema:
 | **VS Code Copilot** | `.vscode/mcp.json` | Root `"servers"`, explicit `"type": "stdio"\|"http"`, `${env:VAR}` |
 | **Windsurf** | `.windsurf/mcp_config.json` | Root `"mcpServers"`, `"serverUrl"` for remote |
 | **OpenAI Codex CLI** | `.codex/config.toml` | TOML `[mcp_servers.<name>]` & `[mcp_servers.<name>.env]` |
+
+## Try Online (Zero Install, 100% Client-Side)
+
+Paste any `mcpcast.json` or existing `mcpServers` block into the **[Live Interactive Playground](https://zhaizhoux.github.io/mcpcast/)** to instantly preview all 5 compiled IDE formats side-by-side and run the `MC001`–`MC007` security audit directly in your browser. Zero network calls — nothing leaves your device.
 
 ## Features
 
@@ -113,6 +133,7 @@ PASS — canonical MCP manifest is hardened and all IDE targets are in sync.
 - `internal/cast/cast.go`: Canonical manifest loader, 5-IDE compilers (including VS Code `servers`/`${env:...}`, Windsurf `serverUrl`, and Codex TOML), and 7-rule security/drift engine (`MC001`–`MC007`).
 - `internal/cast/render.go`: Table, PR Markdown, and JSON formatters.
 - `cmd/mcpcast/main.go`: CLI entry point (`compile`, `check`, `demo`, `version`).
+- `docs/index.html`: Zero-dependency client-side Playground hosted on GitHub Pages.
 
 ## Development
 
@@ -120,6 +141,19 @@ PASS — canonical MCP manifest is hardened and all IDE targets are in sync.
 go test -count=1 -race -cover ./...
 ./scripts/smoke.sh
 ```
+
+## Related Zero-Dep AI-Agent DevTools
+
+Part of a cohesive suite of zero-dependency Go CLIs built for AI coding agent teams:
+
+| Tool | Purpose | Key Output / Hook |
+| :--- | :--- | :--- |
+| **[`mcpcast`](https://github.com/zhaizhoux/mcpcast)** | Compile 1 MCP manifest -> **Claude Code, Cursor, VS Code, Windsurf & Codex TOML** + 7 security/drift gates | [Live Playground](https://zhaizhoux.github.io/mcpcast/) |
+| **[`ruleweld`](https://github.com/zhaizhoux/ruleweld)** | Compile `.agents/rules/*.md` -> `CLAUDE.md`, `.cursor/rules/*.mdc`, `AGENTS.md`, Copilot & Windsurf + dead-glob & injection CI gate | SARIF 2.1.0 / CI Gate |
+| **[`mojiguard`](https://github.com/zhaizhoux/mojiguard)** | Block `\uXXXX` escape leaks, single-nibble CJK/Hangul drift, mojibake & Trojan Source BiDi before disk writes | Claude Code `PreToolUse` Hook |
+| **[`repoknit`](https://github.com/zhaizhoux/repoknit)** | Token-budgeted, BM25 + `git diff`-ranked codebase packer with 5-language symbol skeletons & secret redaction | XML / Markdown / JSON |
+| **[`toolleash`](https://github.com/zhaizhoux/toolleash)** | Sub-3ms Pre-Tool execution firewall, workspace path jail & SHA-256 tamper-evident audit log | PreToolUse Firewall |
+| **[`judgeknit`](https://github.com/zhaizhoux/judgeknit)** | LLM-as-a-Judge bias & calibration auditor (position flip, length bias, continuous quadratic weighted kappa) | JSON / Markdown Report |
 
 ## License
 
