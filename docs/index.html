@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mcpcast — Live Cross-IDE MCP Config Compiler &amp; Security Auditor</title>
+  <meta name="description" content="Write MCP server config once, compile deterministically to Claude Code, Cursor, VS Code Copilot, Windsurf &amp; OpenAI Codex TOML, and audit secrets &amp; hygiene locally in your browser." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-2: #111c33;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at 15% -10%, rgba(56, 189, 248, 0.14), transparent 40%),
+                  radial-gradient(circle at 85% 0%, rgba(129, 140, 248, 0.14), transparent 42%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 11, 20, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      color: #070b14;
+      font-size: 16px;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.3);
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: var(--emerald);
+    }
+    .star-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #070b14;
+      background: linear-gradient(90deg, #fbbf24, #fde047);
+      box-shadow: 0 4px 18px rgba(251, 191, 36, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .star-btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.4);
+    }
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      cursor: pointer;
+    }
+    .ghost-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 6px 0;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 780px;
+    }
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .preset-btn {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+    }
+    .preset-btn.danger:hover, .preset-btn.danger.active {
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.12);
+      color: var(--rose);
+    }
+
+    /* Workspace Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.25fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 430px;
+    }
+    textarea#manifestInput {
+      width: 100%;
+      flex: 1;
+      min-height: 430px;
+      resize: vertical;
+      border: none;
+      outline: none;
+      background: #0b1222;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 16px;
+      tab-size: 2;
+    }
+    .parse-error {
+      display: none;
+      padding: 10px 16px;
+      background: rgba(251, 113, 133, 0.14);
+      border-top: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      background: #0b1222;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab.active {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .tab .ext {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+    }
+    .tab.active .ext { color: #7dd3fc; }
+
+    .out-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: rgba(17, 28, 51, 0.7);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .out-path {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .out-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .out-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .mini-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    pre.code-out {
+      margin: 0;
+      padding: 16px;
+      background: #0b1222;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      overflow: auto;
+      flex: 1;
+      min-height: 360px;
+      white-space: pre;
+    }
+    .all-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      padding: 14px;
+      background: #0b1222;
+      overflow: auto;
+      max-height: 520px;
+    }
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .mini-card-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .mini-card pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      color: #cbd5e1;
+      max-height: 220px;
+    }
+
+    /* Audit Section */
+    .audit-card {
+      margin-top: 16px;
+    }
+    .score-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .grade-badge {
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .grade-A { background: rgba(52, 211, 153, 0.16); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .grade-B { background: rgba(56, 189, 248, 0.16); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .grade-C, .grade-D { background: rgba(251, 191, 36, 0.16); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .grade-F { background: rgba(251, 113, 133, 0.16); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.4); }
+    .counts {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .findings-body {
+      padding: 14px 16px;
+      background: #0b1222;
+    }
+    .finding-item {
+      display: grid;
+      grid-template-columns: 82px 76px 1fr;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      align-items: start;
+    }
+    .finding-item:last-child { margin-bottom: 0; }
+    @media (max-width: 680px) {
+      .finding-item { grid-template-columns: 1fr; gap: 6px; }
+    }
+    .sev {
+      display: inline-block;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .sev-HIGH { background: rgba(251, 113, 133, 0.18); color: var(--rose); }
+    .sev-MEDIUM { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+    .sev-LOW { background: rgba(56, 189, 248, 0.18); color: var(--cyan); }
+    .rule-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .finding-detail {
+      font-size: 13px;
+      color: var(--text);
+    }
+    .finding-fix {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--emerald);
+      font-family: var(--mono);
+    }
+    .pass-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: #a7f3d0;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* CLI Install Strip */
+    .cli-strip {
+      margin-top: 16px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 28, 51, 0.95));
+      border: 1px solid var(--border-hi);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .cli-cmd {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: #070b14;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 9px;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 1400px;
+      margin: 24px auto 32px;
+      padding: 16px 20px 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--dim);
+      font-size: 12px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">mc</div>
+        <div>
+          <div class="brand-title">mcpcast <span style="color:var(--cyan);font-weight:600;font-size:13px;">Live Playground</span></div>
+          <div class="brand-sub">1 Canonical Manifest &rarr; 5 Native AI IDE MCP Configs + 7-Rule Security Gate</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill">&#128274; 100% Client-Side &middot; Zero Network Calls</span>
+        <a class="ghost-btn" href="https://github.com/zhaizhoux/mcpcast#readme" target="_blank" rel="noopener">Docs &amp; CLI</a>
+        <a class="star-btn" href="https://github.com/zhaizhoux/mcpcast" target="_blank" rel="noopener">&#9733; Star on GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Write MCP Config Once. <span>Cast to All 5 IDEs.</span></h1>
+        <p>Edit <code>mcpcast.json</code> (or paste an existing <code>mcpServers</code> block) to compile deterministic configs for <strong>Claude Code</strong>, <strong>Cursor</strong>, <strong>VS Code Copilot</strong>, <strong>Windsurf</strong>, and <strong>OpenAI Codex TOML</strong> while catching hardcoded secrets, unpinned <code>npx</code>/<code>uvx</code> packages, plaintext HTTP, and broad root filesystem scopes.</p>
+      </div>
+      <div class="presets">
+        <button class="preset-btn active" data-preset="team">Team Multi-IDE Stack</button>
+        <button class="preset-btn" data-preset="clean">Hardened Demo (100/100)</button>
+        <button class="preset-btn danger" data-preset="broken">Vulnerable Demo (18/100)</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <!-- Left: Canonical Manifest Editor -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="dot" style="background:#38bdf8;"></span>
+            mcpcast.json <span style="color:var(--dim);font-weight:500;">(accepts "servers" or "mcpServers")</span>
+          </div>
+          <div class="out-actions">
+            <button class="mini-btn" id="formatBtn">Format JSON</button>
+            <button class="mini-btn" id="copyInputBtn">Copy Input</button>
+          </div>
+        </div>
+        <div class="editor-wrap">
+          <textarea id="manifestInput" spellcheck="false" aria-label="Canonical mcpcast.json input"></textarea>
+          <div class="parse-error" id="parseError"></div>
+        </div>
+      </div>
+
+      <!-- Right: 5-IDE Compiled Output -->
+      <div class="card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-target="vscode">VS Code <span class="ext">.vscode/mcp.json</span></button>
+          <button class="tab" data-target="codex">Codex CLI <span class="ext">.codex/config.toml</span></button>
+          <button class="tab" data-target="windsurf">Windsurf <span class="ext">mcp_config.json</span></button>
+          <button class="tab" data-target="claude">Claude Code <span class="ext">.mcp.json</span></button>
+          <button class="tab" data-target="cursor">Cursor <span class="ext">.cursor/mcp.json</span></button>
+          <button class="tab" data-target="all">Compare All 5</button>
+        </div>
+        <div class="out-bar" id="singleOutBar">
+          <div>
+            <span class="out-path" id="outPath">.vscode/mcp.json</span>
+            <span class="out-note" id="outNote"> &middot; Root "servers", explicit stdio/http type &amp; ${env:VAR} conversion</span>
+          </div>
+          <div class="out-actions">
+            <button class="mini-btn" id="copyOutBtn">Copy Output</button>
+            <button class="mini-btn" id="downloadOutBtn">Download File</button>
+          </div>
+        </div>
+        <pre class="code-out" id="codeOut"></pre>
+        <div class="all-grid" id="allGrid" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- Live Security & Hygiene Audit Panel -->
+    <section class="card audit-card">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="dot" style="background:#34d399;"></span>
+          Security &amp; Hygiene Audit (MC001, MC003–MC007 live &middot; MC002 drift check in CLI/CI)
+        </div>
+        <div class="score-strip">
+          <span class="grade-badge grade-A" id="gradeBadge">100/100 (Grade A)</span>
+          <span class="counts" id="countsLabel">HIGH=0 MEDIUM=0 LOW=0</span>
+        </div>
+      </div>
+      <div class="findings-body" id="findingsBody"></div>
+    </section>
+
+    <!-- CLI Install CTA -->
+    <section class="cli-strip">
+      <div>
+        <div style="font-weight:800;font-size:15px;">Enforce zero secrets &amp; zero IDE config drift in CI</div>
+        <div style="color:var(--muted);font-size:13px;">Zero external dependencies. Single Go 1.22+ binary. Runs offline in milliseconds.</div>
+      </div>
+      <div class="cli-cmd">
+        <code id="installCmd">go install github.com/zhaizhoux/mcpcast/cmd/mcpcast@latest &amp;&amp; mcpcast demo</code>
+        <button class="mini-btn" id="copyInstallBtn">Copy</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>MIT License &middot; Built by <a href="https://github.com/zhaizhoux" target="_blank" rel="noopener">@zhaizhoux</a> &middot; Browser logic mirrors <code>internal/cast/cast.go</code></div>
+    <div class="footer-links">
+      <a href="https://github.com/zhaizhoux/mcpcast" target="_blank" rel="noopener">mcpcast</a>
+      <a href="https://github.com/zhaizhoux/ruleweld" target="_blank" rel="noopener">ruleweld</a>
+      <a href="https://github.com/zhaizhoux/mojiguard" target="_blank" rel="noopener">mojiguard</a>
+      <a href="https://github.com/zhaizhoux/repoknit" target="_blank" rel="noopener">repoknit</a>
+      <a href="https://github.com/zhaizhoux/toolleash" target="_blank" rel="noopener">toolleash</a>
+      <a href="https://github.com/zhaizhoux/judgeknit" target="_blank" rel="noopener">judgeknit</a>
+    </div>
+  </footer>
+
+  <script>
+    // Presets faithfully mirrored from internal/cast/cast.go plus a realistic team stack
+    const PRESETS = {
+      team: {
+        servers: {
+          "github": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github@0.6.2"],
+            env: { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
+          },
+          "filesystem": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "./"]
+          },
+          "postgres-readonly": {
+            command: "uvx",
+            args: ["mcp-server-postgres==0.4.1", "--readonly"],
+            env: { "DATABASE_URL": "${POSTGRES_READONLY_URL}" }
+          },
+          "remote-docs": {
+            url: "https://mcp.docs.example.com/sse",
+            headers: { "Authorization": "${DOCS_MCP_AUTH}" }
+          }
+        }
+      },
+      clean: {
+        servers: {
+          "filesystem": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "./"]
+          },
+          "github": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github@0.6.2"],
+            env: { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
+          },
+          "remote-docs": {
+            url: "https://mcp.docs.example.com/sse",
+            headers: { "Authorization": "${DOCS_MCP_AUTH}" }
+          }
+        }
+      },
+      broken: {
+        servers: {
+          "github": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github"],
+            env: { "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_" + "ExampleMcpCastLeak1234567" }
+          },
+          "github-dup": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-github"]
+          },
+          "filesystem": {
+            command: "npx",
+            args: ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "/"]
+          },
+          "remote-docs": {
+            url: "http://mcp.internal.example.com/sse"
+          }
+        }
+      }
+    };
+
+    const TARGET_META = {
+      claude:   { path: ".mcp.json", filename: ".mcp.json", note: 'Root "mcpServers", "url" for remote endpoints' },
+      cursor:   { path: ".cursor/mcp.json", filename: "mcp.json", note: 'Root "mcpServers" under .cursor/' },
+      vscode:   { path: ".vscode/mcp.json", filename: "mcp.json", note: 'Root "servers", explicit "type": "stdio"|"http", ${env:VAR} conversion' },
+      windsurf: { path: ".windsurf/mcp_config.json", filename: "mcp_config.json", note: 'Root "mcpServers", rewrites remote "url" to "serverUrl"' },
+      codex:    { path: ".codex/config.toml", filename: "config.toml", note: 'Native TOML [mcp_servers.<name>] & [mcp_servers.<name>.env]' }
+    };
+
+    const RE_ENV_REF = /^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?$/;
+    const RE_SECRET_VAL = /(?:^|\b)(?:(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{12,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})/i;
+    const RE_SECRET_KEY = /(TOKEN|SECRET|API_KEY|PASSWORD|AUTH|CREDENTIAL)/i;
+    const RE_VERSION_PIN = /(?:@[0-9]+|==[0-9]+)/;
+
+    let activeTarget = "vscode";
+    let compiledCache = {};
+
+    const inputEl = document.getElementById("manifestInput");
+    const parseErrEl = document.getElementById("parseError");
+    const codeOutEl = document.getElementById("codeOut");
+    const allGridEl = document.getElementById("allGrid");
+    const singleOutBarEl = document.getElementById("singleOutBar");
+    const outPathEl = document.getElementById("outPath");
+    const outNoteEl = document.getElementById("outNote");
+    const gradeBadgeEl = document.getElementById("gradeBadge");
+    const countsLabelEl = document.getElementById("countsLabel");
+    const findingsBodyEl = document.getElementById("findingsBody");
+
+    function sortedKeys(obj) {
+      return Object.keys(obj || {}).sort();
+    }
+
+    function sortedObj(obj) {
+      const out = {};
+      for (const k of sortedKeys(obj)) out[k] = obj[k];
+      return out;
+    }
+
+    function convertVSCodeEnvMap(map) {
+      const out = {};
+      for (const k of sortedKeys(map)) {
+        const v = String(map[k]);
+        if (v.startsWith("${") && v.endsWith("}") && !v.startsWith("${env:")) {
+          out[k] = "${env:" + v.slice(2, -1) + "}";
+        } else {
+          out[k] = v;
+        }
+      }
+      return out;
+    }
+
+    function buildStandardJSONMap(servers, names, windsurf) {
+      const m = {};
+      for (const name of names) {
+        const s = servers[name] || {};
+        const entry = {};
+        if (s.url) {
+          entry[windsurf ? "serverUrl" : "url"] = s.url;
+          if (s.headers && Object.keys(s.headers).length > 0) entry.headers = sortedObj(s.headers);
+        } else {
+          entry.command = s.command || "";
+          if (Array.isArray(s.args) && s.args.length > 0) entry.args = s.args;
+          if (s.env && Object.keys(s.env).length > 0) entry.env = sortedObj(s.env);
+        }
+        m[name] = entry;
+      }
+      return m;
+    }
+
+    function tomlQuote(s) {
+      return JSON.stringify(String(s));
+    }
+
+    function tomlKey(k) {
+      return /^[A-Za-z0-9_-]+$/.test(k) ? k : tomlQuote(k);
+    }
+
+    function renderCodexTOML(servers, names) {
+      let out = "# Generated by mcpcast — do not edit by hand.\n";
+      for (const name of names) {
+        const s = servers[name] || {};
+        out += `\n[mcp_servers.${tomlKey(name)}]\n`;
+        if (s.url) {
+          out += `url = ${tomlQuote(s.url)}\n`;
+        } else {
+          out += `command = ${tomlQuote(s.command || "")}\n`;
+          if (Array.isArray(s.args) && s.args.length > 0) {
+            out += `args = [${s.args.map(tomlQuote).join(", ")}]\n`;
+          }
+        }
+        if (s.env && Object.keys(s.env).length > 0) {
+          out += `\n[mcp_servers.${tomlKey(name)}.env]\n`;
+          for (const k of sortedKeys(s.env)) {
+            out += `${tomlKey(k)} = ${tomlQuote(s.env[k])}\n`;
+          }
+        }
+      }
+      return out;
+    }
+
+    function compileTarget(servers, target) {
+      const names = sortedKeys(servers);
+      if (target === "claude" || target === "cursor") {
+        return JSON.stringify({ mcpServers: buildStandardJSONMap(servers, names, false) }, null, 2) + "\n";
+      }
+      if (target === "windsurf") {
+        return JSON.stringify({ mcpServers: buildStandardJSONMap(servers, names, true) }, null, 2) + "\n";
+      }
+      if (target === "vscode") {
+        const srvMap = {};
+        for (const name of names) {
+          const s = servers[name] || {};
+          const entry = {};
+          if (s.url) {
+            entry.type = "http";
+            entry.url = s.url;
+            if (s.headers && Object.keys(s.headers).length > 0) entry.headers = convertVSCodeEnvMap(s.headers);
+          } else {
+            entry.type = "stdio";
+            entry.command = s.command || "";
+            if (Array.isArray(s.args) && s.args.length > 0) entry.args = s.args;
+            if (s.env && Object.keys(s.env).length > 0) entry.env = convertVSCodeEnvMap(s.env);
+          }
+          srvMap[name] = entry;
+        }
+        return JSON.stringify({ servers: srvMap }, null, 2) + "\n";
+      }
+      if (target === "codex") {
+        return renderCodexTOML(servers, names);
+      }
+      return "";
+    }
+
+    function baseName(cmd) {
+      const clean = String(cmd || "").trim().replace(/\\/g, "/");
+      const parts = clean.split("/");
+      return (parts[parts.length - 1] || "").toLowerCase();
+    }
+
+    function auditManifest(servers) {
+      const findings = [];
+      let high = 0, medium = 0, low = 0;
+      const add = (rule, kind, sev, server, detail, suggestion) => {
+        findings.push({ rule, kind, sev, server, detail, suggestion });
+        if (sev === "HIGH") high++;
+        else if (sev === "MEDIUM") medium++;
+        else low++;
+      };
+
+      const names = sortedKeys(servers);
+      const seenCmd = {};
+
+      for (const name of names) {
+        const s = servers[name] || {};
+        const cmd = String(s.command || "").trim();
+        const url = String(s.url || "").trim();
+        const args = Array.isArray(s.args) ? s.args.map(String) : [];
+        const hasCmd = cmd !== "";
+        const hasURL = url !== "";
+
+        if ((!hasCmd && !hasURL) || (hasCmd && hasURL)) {
+          add("MC006", "INVALID_TRANSPORT", "MEDIUM", name,
+            `Server "${name}" must set exactly one of \`command\` (stdio) or \`url\` (HTTP/SSE).`,
+            "Provide either `command` + `args` or `url`.");
+        }
+
+        if (hasURL) {
+          const u = url.toLowerCase();
+          if (u.startsWith("http://") &&
+              !u.startsWith("http://localhost") &&
+              !u.startsWith("http://127.0.0.1") &&
+              !u.startsWith("http://[::1]")) {
+            add("MC003", "REMOTE_HTTP_NO_TLS", "HIGH", name,
+              `Remote MCP server "${name}" uses unencrypted HTTP (${url}).`,
+              "Switch to `https://` to protect tool calls and credentials in transit.");
+          }
+        }
+
+        const checkMap = (kv, where) => {
+          if (!kv || typeof kv !== "object") return;
+          for (const k of sortedKeys(kv)) {
+            const v = String(kv[k] ?? "").trim();
+            if (!v || RE_ENV_REF.test(v)) continue;
+            if (RE_SECRET_VAL.test(v) || (RE_SECRET_KEY.test(k) && v.length >= 8)) {
+              add("MC001", "HARDCODED_SECRET", "HIGH", name,
+                `Literal secret found in ${where}.${k} instead of an \`\${ENV_VAR}\` placeholder.`,
+                `Replace literal value with \`\${${k}}\` and inject via environment variables.`);
+            }
+          }
+        };
+        checkMap(s.env, "env");
+        checkMap(s.headers, "headers");
+
+        if (hasCmd) {
+          const bc = baseName(cmd);
+          if (bc === "npx" || bc === "uvx") {
+            const pkg = args.find(a => !a.startsWith("-")) || "";
+            if (pkg && !RE_VERSION_PIN.test(pkg)) {
+              add("MC004", "UNPINNED_PACKAGE", "MEDIUM", name,
+                `${bc} launches unpinned package "${pkg}" without an explicit version.`,
+                `Pin an audited version (e.g. \`${pkg}@1.2.3\`) to prevent silent supply-chain rug-pulls.`);
+            }
+          }
+
+          const joinedArgs = args.join(" ").toLowerCase();
+          const lowName = name.toLowerCase();
+          if (joinedArgs.includes("filesystem") || lowName.includes("fs") || lowName.includes("filesystem")) {
+            for (const a of args) {
+              const t = a.trim();
+              if (t === "/" || t === "~" || t === "$HOME" || t === "${HOME}") {
+                add("MC005", "BROAD_FS_SCOPE", "MEDIUM", name,
+                  `Filesystem MCP server "${name}" is granted overly broad path "${t}".`,
+                  "Scope filesystem access to the workspace directory (e.g. `./` or `${WORKSPACE}`).");
+              }
+            }
+          }
+
+          const sig = cmd + "\0" + args.join("\0");
+          if (seenCmd[sig]) {
+            add("MC007", "DUPLICATE_COMMAND", "LOW", name,
+              `Server "${name}" duplicates exact command of "${seenCmd[sig]}", doubling tool context token tax.`,
+              "Remove the redundant duplicate server definition.");
+          } else {
+            seenCmd[sig] = name;
+          }
+        }
+      }
+
+      const score = Math.max(0, 100 - high * 22 - medium * 11 - low * 5);
+      const grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 55 ? "D" : "F";
+      return { score, grade, high, medium, low, findings };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderAll() {
+      let parsed;
+      try {
+        parsed = JSON.parse(inputEl.value);
+      } catch (err) {
+        parseErrEl.style.display = "block";
+        parseErrEl.textContent = "JSON parse error: " + err.message;
+        return;
+      }
+
+      const servers = (parsed && typeof parsed === "object")
+        ? ((parsed.servers && Object.keys(parsed.servers).length > 0) ? parsed.servers : parsed.mcpServers)
+        : null;
+
+      if (!servers || typeof servers !== "object" || Object.keys(servers).length === 0) {
+        parseErrEl.style.display = "block";
+        parseErrEl.textContent = 'Manifest must contain a non-empty "servers" or "mcpServers" object.';
+        return;
+      }
+
+      parseErrEl.style.display = "none";
+
+      // Compile all 5 targets
+      for (const t of ["claude", "cursor", "vscode", "windsurf", "codex"]) {
+        compiledCache[t] = compileTarget(servers, t);
+      }
+
+      // Render Output pane
+      if (activeTarget === "all") {
+        singleOutBarEl.style.display = "none";
+        codeOutEl.style.display = "none";
+        allGridEl.style.display = "grid";
+        allGridEl.innerHTML = ["claude", "cursor", "vscode", "windsurf", "codex"].map(t => `
+          <div class="mini-card">
+            <div class="mini-card-head">
+              <span>${escapeHtml(TARGET_META[t].path)}</span>
+              <span style="color:var(--dim);font-weight:500;">${t}</span>
+            </div>
+            <pre>${escapeHtml(compiledCache[t])}</pre>
+          </div>
+        `).join("");
+      } else {
+        singleOutBarEl.style.display = "flex";
+        codeOutEl.style.display = "block";
+        allGridEl.style.display = "none";
+        outPathEl.textContent = TARGET_META[activeTarget].path;
+        outNoteEl.textContent = " \u00b7 " + TARGET_META[activeTarget].note;
+        codeOutEl.textContent = compiledCache[activeTarget];
+      }
+
+      // Render Audit report
+      const rep = auditManifest(servers);
+      gradeBadgeEl.className = "grade-badge grade-" + rep.grade;
+      gradeBadgeEl.textContent = `${rep.score}/100 (Grade ${rep.grade})`;
+      countsLabelEl.textContent = `HIGH=${rep.high}  MEDIUM=${rep.medium}  LOW=${rep.low}`;
+
+      if (rep.findings.length === 0) {
+        findingsBodyEl.innerHTML = `
+          <div class="pass-box">
+            <div><strong>PASS</strong> — Canonical MCP manifest is hardened across all 6 browser security rules. Run <code>mcpcast check --out-dir .</code> in CI to enforce <code>MC002</code> cross-IDE drift detection.</div>
+            <a class="star-btn" style="padding:6px 12px;font-size:12px;" href="https://github.com/zhaizhoux/mcpcast" target="_blank" rel="noopener">&#9733; Star mcpcast</a>
+          </div>`;
+      } else {
+        findingsBodyEl.innerHTML = rep.findings.map(f => `
+          <div class="finding-item">
+            <span class="sev sev-${f.sev}">${f.sev}</span>
+            <span class="rule-id">${f.rule}</span>
+            <div>
+              <div class="finding-detail"><strong>[${escapeHtml(f.server)}]</strong> ${escapeHtml(f.detail)}</div>
+              <div class="finding-fix">Fix: ${escapeHtml(f.suggestion)}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function loadPreset(name) {
+      inputEl.value = JSON.stringify(PRESETS[name], null, 2) + "\n";
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+      renderAll();
+    }
+
+    async function copyText(btn, text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      } catch (_) {}
+    }
+
+    // Event wiring
+    inputEl.addEventListener("input", renderAll);
+    document.querySelectorAll(".preset-btn").forEach(b => {
+      b.addEventListener("click", () => loadPreset(b.dataset.preset));
+    });
+    document.querySelectorAll(".tab").forEach(t => {
+      t.addEventListener("click", () => {
+        activeTarget = t.dataset.target;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+        renderAll();
+      });
+    });
+    document.getElementById("formatBtn").addEventListener("click", () => {
+      try {
+        inputEl.value = JSON.stringify(JSON.parse(inputEl.value), null, 2) + "\n";
+        renderAll();
+      } catch (_) {}
+    });
+    document.getElementById("copyInputBtn").addEventListener("click", e => copyText(e.target, inputEl.value));
+    document.getElementById("copyOutBtn").addEventListener("click", e => copyText(e.target, compiledCache[activeTarget] || ""));
+    document.getElementById("copyInstallBtn").addEventListener("click", e => copyText(e.target, document.getElementById("installCmd").textContent));
+    document.getElementById("downloadOutBtn").addEventListener("click", () => {
+      if (!TARGET_META[activeTarget]) return;
+      const blob = new Blob([compiledCache[activeTarget] || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = TARGET_META[activeTarget].filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Boot
+    loadPreset("team");
+  </script>
+</body>
+</html>
