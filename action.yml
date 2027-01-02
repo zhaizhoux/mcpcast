@@ -1,0 +1,79 @@
+name: "mcpcast — Cross-IDE MCP Security & Drift Gate"
+description: "Audit canonical MCP server configs for hardcoded secrets, unpinned npx/uvx, plaintext HTTP, broad FS scopes & 5-IDE config drift."
+author: "zhaizhoux"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  manifest:
+    description: "Path to canonical mcpcast.json manifest"
+    required: false
+    default: "mcpcast.json"
+  out-dir:
+    description: "Repository root directory containing compiled IDE MCP configs"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum finding severity that fails the step (high, medium, low, none)"
+    required: false
+    default: "high"
+  version:
+    description: "mcpcast release tag to download (e.g. v0.2.0)"
+    required: false
+    default: "v0.2.0"
+  mode:
+    description: "Execution mode: 'check' (default) or 'demo' (offline self-test)"
+    required: false
+    default: "check"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Download, verify SHA-256, and run mcpcast
+      shell: bash
+      env:
+        MCPCAST_VERSION: ${{ inputs.version }}
+        MCPCAST_MANIFEST: ${{ inputs.manifest }}
+        MCPCAST_OUT_DIR: ${{ inputs.out-dir }}
+        MCPCAST_FAIL_ON: ${{ inputs.fail-on }}
+        MCPCAST_MODE: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        OS="linux"
+        case "${RUNNER_OS:-Linux}" in
+          macOS) OS="darwin" ;;
+          Linux) OS="linux" ;;
+          *) echo "::error::Unsupported runner OS for composite action: ${RUNNER_OS}"; exit 1 ;;
+        esac
+        ARCH="amd64"
+        case "${RUNNER_ARCH:-X64}" in
+          ARM64) ARCH="arm64" ;;
+          X64) ARCH="amd64" ;;
+          *) echo "::error::Unsupported runner ARCH: ${RUNNER_ARCH}"; exit 1 ;;
+        esac
+
+        TMPDIR="$(mktemp -d)"
+        trap 'rm -rf "$TMPDIR"' EXIT
+        ASSET="mcpcast_${MCPCAST_VERSION}_${OS}_${ARCH}.tar.gz"
+        BASE="https://github.com/zhaizhoux/mcpcast/releases/download/${MCPCAST_VERSION}"
+
+        curl -fsSL "${BASE}/${ASSET}" -o "${TMPDIR}/${ASSET}"
+        curl -fsSL "${BASE}/checksums.txt" -o "${TMPDIR}/checksums.txt"
+        (cd "$TMPDIR" && grep " ${ASSET}\$" checksums.txt | sha256sum -c -)
+        tar -xzf "${TMPDIR}/${ASSET}" -C "$TMPDIR" mcpcast
+        chmod +x "${TMPDIR}/mcpcast"
+
+        if [ "$MCPCAST_MODE" = "demo" ]; then
+          "${TMPDIR}/mcpcast" demo
+          echo "### mcpcast Action Smoke Demo: PASS" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+
+        set +e
+        OUT="$("${TMPDIR}/mcpcast" check "$MCPCAST_MANIFEST" --out-dir "$MCPCAST_OUT_DIR" --fail-on "$MCPCAST_FAIL_ON" --format markdown)"
+        RC=$?
+        set -e
+        printf '%s\n' "$OUT"
+        printf '%s\n' "$OUT" >> "$GITHUB_STEP_SUMMARY"
+        exit "$RC"
