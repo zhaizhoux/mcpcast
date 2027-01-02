@@ -47,6 +47,10 @@
 ## 快速开始
 
 ```bash
+# Homebrew (macOS / Linux，无需安装 Go 环境)
+brew install zhaizhoux/tap/mcpcast
+
+# 或使用 Go 直接安装（预编译全平台二进制见 GitHub Releases）
 go install github.com/zhaizhoux/mcpcast/cmd/mcpcast@latest
 
 # 1) 100% 离线体验安全审计 + 5 大 IDE 编译 + 零漂移校验演示
