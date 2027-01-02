@@ -69,6 +69,18 @@ mcpcast compile mcpcast.json --out-dir .
 mcpcast check mcpcast.json --out-dir . --fail-on high --format markdown
 ```
 
+## GitHub Action (3-Line CI Gate)
+
+Zero Go setup required — downloads the verified prebuilt binary, checks SHA-256, and writes a Markdown audit table directly to your GitHub Step Summary:
+
+```yaml
+- uses: zhaizhoux/mcpcast@main
+  with:
+    manifest: mcpcast.json
+    out-dir: .
+    fail-on: high
+```
+
 ## Real Demo Output (`mcpcast demo`)
 
 ```text
