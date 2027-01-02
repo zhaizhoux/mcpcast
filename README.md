@@ -74,7 +74,7 @@ mcpcast check mcpcast.json --out-dir . --fail-on high --format markdown
 Zero Go setup required — downloads the verified prebuilt binary, checks SHA-256, and writes a Markdown audit table directly to your GitHub Step Summary:
 
 ```yaml
-- uses: zhaizhoux/mcpcast@main
+- uses: zhaizhoux/mcpcast@v1
   with:
     manifest: mcpcast.json
     out-dir: .
