@@ -53,6 +53,10 @@ Paste any `mcpcast.json` or existing `mcpServers` block into the **[Live Interac
 ## Quick Start
 
 ```bash
+# Homebrew (macOS / Linux — no Go toolchain required)
+brew install zhaizhoux/tap/mcpcast
+
+# Or install via Go (prebuilt macOS/Linux/Windows binaries also in GitHub Releases)
 go install github.com/zhaizhoux/mcpcast/cmd/mcpcast@latest
 
 # 1) Try the 100% offline audit + 5-IDE compilation + drift-check demo
