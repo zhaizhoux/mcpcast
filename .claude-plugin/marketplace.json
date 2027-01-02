@@ -1,0 +1,15 @@
+{
+  "name": "mcpcast",
+  "owner": {
+    "name": "zhaizhoux",
+    "url": "https://github.com/zhaizhoux"
+  },
+  "description": "Compile one canonical mcpcast.json into native MCP configs for Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex CLI with 7 security/drift gates.",
+  "plugins": [
+    {
+      "name": "mcpcast",
+      "source": "./",
+      "description": "Compile one canonical mcpcast.json into native MCP configs for Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex CLI with 7 security/drift gates."
+    }
+  ]
+}

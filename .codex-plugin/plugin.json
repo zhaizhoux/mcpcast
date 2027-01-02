@@ -1,0 +1,28 @@
+{
+  "name": "mcpcast",
+  "version": "0.2.1",
+  "description": "Compile one canonical mcpcast.json into native MCP configs for Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex CLI with 7 security/drift gates.",
+  "author": {
+    "name": "zhaizhoux",
+    "url": "https://github.com/zhaizhoux"
+  },
+  "homepage": "https://zhaizhoux.github.io/mcpcast/",
+  "repository": "https://github.com/zhaizhoux/mcpcast",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "claude-code",
+    "claude-code-plugin",
+    "codex",
+    "cursor",
+    "config-compiler"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "mcpcast",
+    "shortDescription": "Compile one canonical mcpcast.json into native MCP configs for Claude Code, Cursor, VS Code Copilot, Windsurf, and OpenAI Codex CLI with 7 security/drift gates.",
+    "longDescription": "mcpcast eliminates cross-IDE MCP configuration drift by deterministically compiling a single mcpcast.json into .mcp.json, .cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp_config.json, and .codex/config.toml while enforcing MC001-MC007 security checks.",
+    "developerName": "zhaizhoux",
+    "category": "Development & Workflow"
+  }
+}
