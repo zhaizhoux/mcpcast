@@ -174,3 +174,12 @@ Part of a cohesive suite of zero-dependency Go CLIs built for AI coding agent te
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Claude Code Native Plugin
+
+Install `mcpcast` directly via the Claude Code plugin marketplace (also ships `.codex-plugin/plugin.json` & `skills/mcpcast/SKILL.md` for OpenAI Codex):
+
+```bash
+claude plugin marketplace add zhaizhoux/mcpcast
+claude plugin install mcpcast@mcpcast
+```
